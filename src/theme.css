@@ -1,0 +1,48 @@
+/* All colors and type live here. Two looks, both from Letter Riot: crisp white, and candy. */
+:root {
+  /* Fredoka writes a and g the way children learn to. */
+  --font: 'Fredoka Variable', ui-rounded, system-ui, sans-serif;
+
+  --white: #ffffff;
+  --ink: #101014;
+  --muted: #5c5c66;
+  --panel: #eff1f5;
+  --line: #d9dde7;
+
+  --ok: #2fc77e;
+  --ok-edge: #1fa463;
+  --gold: #ffc21a;
+  --bad: #dc2b40;
+
+  /* What Pip stands on, and everything below. */
+  --page: var(--white);
+  --button: var(--ink);
+  --button-edge: transparent;
+  --button-text: var(--white);
+
+  --radius: 26px;
+}
+
+/* c: the sky and doors. edge: under them. soft and mid: a tile and its edge. */
+.home, .finish.home, .stickers, .stages, .grownups { --c: #5cc8ff; --edge: #2ea6e6; --soft: #def3ff; --mid: #aee0fb; --on: var(--ink); }
+.letters { --c: #f7472f; --edge: #c42e1a; --soft: #ffe8e4; --mid: #ffc4ba; --on: var(--white); }
+.numbers { --c: #2457ff; --edge: #143cc4; --soft: #e5ecff; --mid: #bccdff; --on: var(--white); }
+.thinking { --c: #ffb915; --edge: #db9400; --soft: #fff2d0; --mid: #ffdc88; --on: var(--ink); }
+
+[data-look='candy'] {
+  --ink: #2b014d;
+  --muted: #5f3f78;
+  --panel: rgb(255 255 255 / 0.9);
+  --line: rgb(52 6 79 / 0.14);
+  --page: transparent;
+  --button: #36fe85;
+  --button-edge: #2b014d;
+  --button-text: #2b014d;
+}
+[data-look='candy'] :is(.home, .finish.home, .stickers, .stages, .grownups) {
+  --scene: radial-gradient(ellipse 90% 55% at 50% 36%, #90fffd 0%, rgb(144 255 253 / 0) 70%), linear-gradient(170deg, #4abcfa 0%, #25a7fc 55%, #6e84f6 100%);
+  --on: var(--ink);
+}
+[data-look='candy'] .letters { --c: #e0379f; --edge: #8f1a68; --scene: linear-gradient(180deg, #ee58cc 0%, #de52e9 55%, #e775f1 100%); }
+[data-look='candy'] .numbers { --c: #3f6bff; --edge: #1f2fa8; --scene: linear-gradient(160deg, #6676f7 0%, #28c8f7 60%, #26f6fa 100%); }
+[data-look='candy'] .thinking { --c: #ffc53d; --edge: #c25a12; --scene: linear-gradient(135deg, #fcdda4 0%, #f7bb7f 28%, #ed49a3 78%, #d71da6 100%); }
