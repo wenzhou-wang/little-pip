@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/core/rng';
 import { SKILLS } from '../src/core/skills';
 import type { Level, Look, Question } from '../src/core/types';
+import { asksFor } from '../src/core/ask';
 import { alike, firstSound, PAIRS, RHYMES, RIDDLES, STICKERS, WORDS, word } from '../src/core/words';
 
 const id = (look: Look) => JSON.stringify(look);
@@ -10,7 +11,7 @@ const id = (look: Look) => JSON.stringify(look);
 function looksIn(q: Question): Look[] {
   switch (q.type) {
     case 'choose':
-      return [...q.options.map((o) => o.look), ...(q.scene ?? []).flat(), ...(q.peek ?? [])];
+      return [...q.options.map((o) => o.look), ...(q.scene ?? []).flat(), ...(q.peek ?? []), ...(q.after ?? []).flat()].flatMap((l) => (l.k === 'scale' ? [l, { k: 'pic', id: l.left.id } as Look, { k: 'pic', id: l.right.id } as Look] : [l]));
     case 'hunt':
       return [q.target, ...q.cells.map((c) => c.look)];
     case 'fill':
@@ -21,6 +22,9 @@ function looksIn(q: Question): Look[] {
       return q.cards.map((c) => ({ k: 'pic', id: c.id }));
     case 'count':
       return [{ k: 'pic', id: q.id }];
+    case 'path':
+      return q.prize ? [{ k: 'pic', id: q.prize }] : [];
+    case 'mirror':
     case 'trace':
       return [];
   }
@@ -57,6 +61,24 @@ function check(q: Question) {
   }
   if (q.type === 'sort') for (const bin of [0, 1]) expect(q.items.some((i) => i.bin === bin)).toBe(true);
   if (q.type === 'count') expect(q.total).toBeGreaterThanOrEqual(q.need);
+  if (q.type === 'path') {
+    const end = q.start + q.rolls.reduce((a, b) => a + b, 0);
+    expect(q.rolls.every((r) => r !== 0 && Math.abs(r) <= 6)).toBe(true);
+    if (q.leap) {
+      expect(q.rolls).toHaveLength(1);
+      expect(q.start).toBeGreaterThanOrEqual(1);
+      expect(end).toBeGreaterThanOrEqual(1);
+      expect(end).toBeLessThanOrEqual(q.size);
+    } else expect(end).toBe(q.size);
+  }
+  if (q.type === 'mirror') {
+    expect(new Set(q.half.map((row) => row.length)).size).toBe(1);
+    expect(q.missing.length).toBeGreaterThan(0);
+    for (const spot of q.missing) {
+      const [y, x] = spot.split(',').map(Number);
+      expect(q.half[y][x]).not.toBeNull();
+    }
+  }
   if (q.type === 'trace') expect(q.strokes.length).toBeGreaterThan(0);
 }
 
@@ -90,6 +112,41 @@ describe('words', () => {
   it('only pairs, rhymes and riddles that have pictures', () => {
     for (const w of [...PAIRS.flat(2), ...RHYMES.flat(), ...RIDDLES.flatMap(([, a, b]) => [a, ...b])]) expect(() => word(w), w).not.toThrow();
     expect(new Set(RHYMES.flat()).size).toBe(RHYMES.flat().length);
+  });
+
+  it('has something to talk about for every skill', () => {
+    for (const s of SKILLS) expect(asksFor(s).length, s.id).toBeGreaterThan(0);
+  });
+
+  it('puts the scale the right way up', () => {
+    const picture = (look: Look) => (look as { id: string }).id;
+    const make = (name: string, seed: number) => SKILLS.find((s) => s.id === name)!.make(makeRng(seed), ((seed % 3) + 1) as Level) as Extract<Question, { type: 'choose' }>;
+    const down = (look: Look) => {
+      if (look.k !== 'scale' || !look.tilt) throw new Error('not tipped');
+      return look.tilt < 0 ? [look.left, look.right] : [look.right, look.left];
+    };
+    for (let seed = 0; seed < 400; seed++) {
+      const weigh = make('2.numbers.weigh', seed);
+      const [heavy, light] = down(weigh.scene![0][0]);
+      expect(picture(weigh.options[weigh.answer].look)).toBe(weigh.say.includes('heavier') ? heavy.id : light.id);
+
+      const balance = make('3.numbers.balance', seed);
+      const [full, less] = down(balance.scene![0][0]);
+      const answer = balance.options[balance.answer].look;
+      expect(less.n + (answer.k === 'group' ? answer.n : Number((answer as { text: string }).text))).toBe(full.n);
+
+      const puzzle = make('4.thinking.scale', seed);
+      const [first, second] = puzzle.scene!.map(([l]) => l) as Extract<Look, { k: 'scale' }>[];
+      if (puzzle.key.startsWith('trade:')) {
+        const text = (puzzle.options[puzzle.answer].look as { text: string }).text;
+        expect(Number(text)).toBe(first.right.n * second.left.n);
+      } else {
+        const pairs = [first, second].map((l) => down(l).map((load) => load.id));
+        const heaviest = pairs.map(([h]) => h).find((id) => !pairs.some(([, l]) => l === id));
+        const lightest = pairs.map(([, l]) => l).find((id) => !pairs.some(([h]) => h === id));
+        expect(picture(puzzle.options[puzzle.answer].look)).toBe(puzzle.say.includes('heaviest') ? heaviest : lightest);
+      }
+    }
   });
 
   it('never offers a second right answer', () => {

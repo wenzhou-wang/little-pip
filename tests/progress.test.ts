@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answered, levelFor, mixFor, needsPractice, nextQuestion, readyForNext, recordOf, roundLength, roundOf, starsFor, type Records } from '../src/core/progress';
+import { answered, dueFor, isDue, levelFor, mixFor, needsPractice, nextQuestion, readyForNext, recordOf, roundLength, roundOf, starsFor, type Records } from '../src/core/progress';
 import { makeRng } from '../src/core/rng';
 import { skillsFor } from '../src/core/skills';
 import type { Stage } from '../src/core/types';
@@ -37,6 +37,50 @@ describe('the Play mix', () => {
         expect(mix.every((s) => s.stage === stage)).toBe(true);
       }
     }
+  });
+});
+
+describe('old friends come back', () => {
+  const known = (seen: number, gap = 1) => ({ mastery: 90, asked: 20, right: 18, rounds: 3, seen, gap });
+
+  it('rests twice as long each time it is remembered', () => {
+    let record = known(100);
+    expect(isDue(record, 100)).toBe(false);
+    const gaps = [];
+    for (let day = 101; day < 200; day++) {
+      if (!isDue(record, day)) continue;
+      record = { ...record, ...answered(record, true, day) } as typeof record;
+      gaps.push(record.gap);
+    }
+    expect(gaps.slice(0, 6)).toEqual([2, 4, 8, 16, 30, 30]);
+    // The same day again changes nothing.
+    expect(answered(record, true, record.seen).gap).toBe(record.gap);
+    expect(answered(record, false, record.seen + 40).gap).toBe(1);
+  });
+
+  it('puts one in the mix, also from the stage before', () => {
+    const old = skillsFor(1, 'numbers')[1];
+    const records: Records = { [old.id]: known(10) };
+    expect(dueFor(2, records, 50)).toEqual([old]);
+    expect(dueFor(3, records, 50)).toEqual([]);
+    for (let seed = 0; seed < 40; seed++) {
+      const mix = mixFor(2, records, makeRng(seed), 5, 50);
+      expect(mix[0]).toBe(old);
+      expect(mix).toHaveLength(5);
+      expect(new Set(mix.map((s) => s.subject)).size).toBe(3);
+      expect(mix.slice(1).every((s) => s.stage === 2)).toBe(true);
+    }
+  });
+
+  it('has at most one long game in a mix', () => {
+    for (const stage of [1, 2, 3, 4] as Stage[]) {
+      const records: Records = Object.fromEntries(skillsFor(stage).map((s) => [s.id, { ...known(1), mastery: 30 }]));
+      for (let seed = 0; seed < 200; seed++) expect(mixFor(stage, records, makeRng(seed)).filter((s) => /\.(path|memory|mirror)$/.test(s.id)).length).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('works with progress saved before there were rests', () => {
+    expect(isDue({ mastery: 80, asked: 9, right: 9, rounds: 2 }, 5)).toBe(true);
   });
 });
 

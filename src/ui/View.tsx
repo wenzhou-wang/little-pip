@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import type { ColorName, Look, ShapeName } from '../core/types';
+import type { ColorName, Load, Look, ShapeName } from '../core/types';
 import { word } from '../core/words';
 import { artUrl } from './art';
 
-const PAINT: Record<ColorName, [light: string, dark: string]> = {
+export const PAINT: Record<ColorName, [light: string, dark: string]> = {
   red: ['#ff6a5c', '#f0342a'],
   orange: ['#ffab4a', '#ff8412'],
   yellow: ['#ffdc4a', '#ffbf0a'],
@@ -152,6 +152,54 @@ function Place({ id, base, where }: { id: string; base: 'box' | 'table'; where: 
   );
 }
 
+const DOTS: Record<number, string> = { 1: '4', 2: '28', 3: '246', 4: '0268', 5: '02468', 6: '035268' };
+
+/** `used` dots have been hopped already. */
+export const Dice = ({ n, used = 0 }: { n: number; used?: number }) => (
+  <svg viewBox="0 0 100 100" class="fill dice" role="img" aria-label={`Dice: ${n || '?'}`}>
+    <rect x="7" y="11" width="86" height="86" rx="22" fill="var(--edge)" />
+    <rect x="7" y="4" width="86" height="86" rx="22" fill="var(--white)" stroke="var(--c)" stroke-width="6" />
+    {n ? (
+      [...DOTS[n]].map((spot, i) => <circle key={spot} cx={27 + (Number(spot) % 3) * 23} cy={24 + Math.floor(Number(spot) / 3) * 23} r="8.5" fill={i < used ? 'var(--mid)' : 'var(--c)'} />)
+    ) : (
+      <text x="50" y="50" class="dice-ask">?</text>
+    )}
+  </svg>
+);
+
+/** A seesaw: whatever is heavier goes down. */
+function Scale({ left, right, tilt }: { left: Load; right: Load; tilt: number }) {
+  const side = ({ id, n, more }: Load, middle: number) => {
+    const count = n + (more ? 1 : 0);
+    const fit = [1, 2, 3, 4].map((cols) => ({ cols, size: Math.min(82 / cols, 72 / Math.ceil(count / cols), 60) })).sort((a, b) => b.size - a.size)[0];
+    return Array.from({ length: count }, (_, i) => {
+      const row = Math.floor(i / fit.cols);
+      const inRow = Math.min(fit.cols, count - row * fit.cols);
+      const x = middle + ((i % fit.cols) - inRow / 2) * fit.size;
+      const y = 81 - (row + 1) * fit.size;
+      const pad = fit.size * 0.04;
+      return i < n ? (
+        <image key={i} href={artUrl(id)} x={x + pad} y={y + pad} width={fit.size - 2 * pad} height={fit.size - 2 * pad} />
+      ) : (
+        <g key="more" class="more">
+          <rect x={x + 3} y={y + 3} width={fit.size - 6} height={fit.size - 6} rx={fit.size * 0.22} />
+          <text x={x + fit.size / 2} y={y + fit.size / 2} style={{ fontSize: `${fit.size * 0.55}px` }}>?</text>
+        </g>
+      );
+    });
+  };
+  return (
+    <svg viewBox="0 0 200 114" class="fill scale" role="img" aria-label={tilt ? `The ${word(tilt < 0 ? left.id : right.id).word} side is down` : 'Both sides are level'}>
+      <path d="M100 86 L82 110 H118 Z" fill="var(--edge)" stroke="var(--edge)" stroke-width="5" stroke-linejoin="round" />
+      <g class="beam" style={{ '--tilt': `${tilt * 8}deg` }}>
+        <rect x="8" y="80" width="184" height="9" rx="4.5" fill="var(--c)" />
+        {side(left, 52)}
+        {side(right, 148)}
+      </g>
+    </svg>
+  );
+}
+
 /** Finds the number of columns that makes n squares as big as they can be, and still look tidy. */
 export function bestFit(n: number, width: number, height: number, gap: number, max: number): { cols: number; size: number } {
   let best = { cols: 1, size: 0 };
@@ -251,6 +299,10 @@ export function View({ look, lit = 0, from = 0 }: { look: Look; lit?: number; fr
       return <Pencil length={look.length} color={look.color} />;
     case 'place':
       return <Place id={look.id} base={look.base} where={look.where} />;
+    case 'dice':
+      return <Dice n={look.n} />;
+    case 'scale':
+      return <Scale left={look.left} right={look.right} tilt={look.tilt} />;
     case 'sign':
       return <span class="sign">{look.sign}</span>;
     case 'blank':

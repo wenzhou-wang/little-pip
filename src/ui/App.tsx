@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { askAbout } from '../core/ask';
 import { mixFor, roundOf } from '../core/progress';
 import { randomRng } from '../core/rng';
 import type { Skill } from '../core/skills';
@@ -20,6 +21,8 @@ interface Round {
   id: number;
   skill?: Skill;
   steps: Skill[];
+  /** Something to talk about when it is over. */
+  ask: string;
 }
 
 type Screen =
@@ -49,7 +52,7 @@ export function App() {
   const play = (skill?: Skill) => {
     const stage = saved.stage as Stage;
     const steps = skill ? roundOf(skill) : mixFor(stage, saved.skills, randomRng());
-    setScreen({ name: 'play', round: { id: ++rounds.current, skill, steps } });
+    setScreen({ name: 'play', round: { id: ++rounds.current, skill, steps, ask: askAbout(steps, randomRng()) } });
   };
 
   const show = () => {
@@ -100,6 +103,7 @@ export function App() {
             key={round.id}
             stage={saved.stage}
             subject={round.skill?.subject ?? 'home'}
+            ask={round.ask}
             owned={saved.stickers}
             onSticker={(id) => setSaved((s) => (s.stickers.includes(id) ? s : { ...s, stickers: [...s.stickers, id] }))}
             onAgain={() => play(round.skill)}

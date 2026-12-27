@@ -11,10 +11,12 @@ Picture-first learning games for ages 2 to 6 (TypeScript, Preact, Vite). A chick
 
 - `src/core/skills.ts` - every skill, by stage and subject. Start here to add or change one
 - `src/core/letters.ts`, `numbers.ts`, `thinking.ts` - the question makers behind the skills
+- `src/core/reason.ts` - number path, scales, quick look and mirror
+- `src/core/ask.ts` - questions for a grown-up to ask after a round, and ideas away from the screen
 - `src/core/words.ts` - words, pictures, rhymes, riddles, opposites
 - `src/core/strokes.ts` - finger paths for tracing
 - `src/core/progress.ts` - mastery, stars, difficulty, and what the big Play button picks
-- `src/ui/games.tsx` - the seven kinds of game: choose, count, hunt, fill, sort, memory, trace
+- `src/ui/games.tsx` - the nine kinds of game: choose, count, hunt, fill, sort, memory, trace, path, mirror
 - `src/theme.css` - colors and font, for both looks (crisp and candy)
 
 ## Stages
@@ -27,6 +29,8 @@ Picture-first learning games for ages 2 to 6 (TypeScript, Preact, Vite). A chick
 | Flyer | 5–6 | Kindergarten |
 
 Each skill has three levels. Right answers on the first try raise its mastery (0 to 100), misses lower it a little, and mastery picks the level: under 40 easy, under 70 medium, then hard. Two stars at 65, three at 88.
+
+A skill with two stars rests, then comes back in the big Play button's mix: after 1 day, then 2, 4, 8, 16 and 30 as long as it is remembered. That includes skills from the stage before.
 
 ## Pictures
 

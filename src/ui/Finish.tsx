@@ -12,6 +12,8 @@ import { Tap } from './Tap';
 interface Props {
   stage: Stage;
   subject: Subject | 'home';
+  /** For the grown-up next to the child. */
+  ask: string;
   owned: string[];
   onSticker: (id: string) => void;
   onAgain: () => void;
@@ -19,7 +21,7 @@ interface Props {
 }
 
 /** A present for every finished round. */
-export function Finish({ stage, subject, owned, onSticker, onAgain, onHome }: Props) {
+export function Finish({ stage, subject, ask, owned, onSticker, onAgain, onHome }: Props) {
   const prize = useMemo(() => {
     const left = STICKERS.filter((s) => !owned.includes(s));
     const pool = left.length ? left : STICKERS;
@@ -62,6 +64,7 @@ export function Finish({ stage, subject, owned, onSticker, onAgain, onHome }: Pr
             <button class="round big" onClick={onHome} aria-label={subject === 'home' ? 'Home' : 'More games'}>{subject === 'home' ? <HomeIcon /> : <BackIcon />}</button>
             <button class="primary" onClick={onAgain}><AgainIcon /> Play again</button>
           </div>
+          <p class="ask-card"><small>Grown-ups, ask</small>{ask}</p>
         </>
       ) : (
         <>

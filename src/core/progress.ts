@@ -9,6 +9,9 @@ export interface SkillRecord {
   asked: number;
   right: number;
   rounds: number;
+  /** The day of the last answer, and how many days until it should come back. */
+  seen?: number;
+  gap?: number;
 }
 
 export type Records = Record<string, SkillRecord>;
@@ -22,21 +25,35 @@ export const levelFor = (mastery: number): Level => (mastery < 40 ? 1 : mastery 
 /** Easy questions alone can't fill the bar: each level has a ceiling. */
 const CEILING: Record<Level, number> = { 1: 50, 2: 80, 3: 100 };
 
-export function answered(record: SkillRecord, firstTry: boolean): SkillRecord {
+/** Days since 1970, where the child is. */
+export const dayNumber = (now = new Date()): number => Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000);
+
+/** Good enough to rest for a while. */
+const KNOWN = 65;
+const LONGEST_REST = 30;
+
+/** Known, and time to see if it still is. */
+export const isDue = ({ mastery, seen, gap = 1 }: SkillRecord, today: number): boolean => mastery >= KNOWN && (seen === undefined || today - seen >= gap);
+
+export function answered(record: SkillRecord, firstTry: boolean, today = dayNumber()): SkillRecord {
   const { mastery } = record;
+  // Remembered after a rest: rest twice as long next time. Forgotten: see it again tomorrow.
+  const gap = !firstTry ? 1 : isDue(record, today) ? Math.min(LONGEST_REST, (record.gap ?? 1) * 2) : (record.gap ?? 1);
   const ceiling = CEILING[levelFor(mastery)];
   const next = firstTry ? Math.max(mastery, mastery + (ceiling - mastery) * 0.3) : Math.max(0, mastery - 6);
-  return { ...record, mastery: Math.round(next * 10) / 10, asked: record.asked + 1, right: record.right + (firstTry ? 1 : 0) };
+  return { ...record, mastery: Math.round(next * 10) / 10, asked: record.asked + 1, right: record.right + (firstTry ? 1 : 0), seen: today, gap };
 }
 
 /** Finishing a round is always worth a star. The other two take skill. */
-export const starsFor = ({ mastery, rounds }: SkillRecord): 0 | 1 | 2 | 3 => (rounds === 0 && mastery === 0 ? 0 : mastery >= 88 ? 3 : mastery >= 65 ? 2 : 1);
+export const starsFor = ({ mastery, rounds }: SkillRecord): 0 | 1 | 2 | 3 => (rounds === 0 && mastery === 0 ? 0 : mastery >= 88 ? 3 : mastery >= KNOWN ? 2 : 1);
 
 /** Little ones get shorter rounds. */
 export const roundLength = (stage: Stage): number => [4, 5, 6, 6][stage - 1];
 
 /** Games where one question takes a while. */
-const SLOW: Record<string, number> = { memory: 2, sort: 3, story: 4, hunt: 4 };
+const SLOW: Record<string, number> = { path: 2, memory: 2, mirror: 3, sort: 3, story: 4, hunt: 4 };
+/** A mix has room for one of these. */
+const LONG = /\.(path|memory|mirror)$/;
 
 /** A round of one skill. */
 export const roundOf = (skill: Skill): Skill[] => Array.from({ length: SLOW[skill.id.split('.')[2]] ?? roundLength(skill.stage) }, () => skill);
@@ -49,22 +66,32 @@ export function nextQuestion(skill: Skill, records: Records, rng: Rng, recent: s
   return question;
 }
 
-/** Skills for the big Play button: a bit of each subject, new and shaky ones first. */
-export function mixFor(stage: Stage, records: Records, rng: Rng, length = roundLength(stage)): Skill[] {
+/** Skills from this stage and the one before that were known, and have rested long enough. */
+export function dueFor(stage: Stage, records: Records, today = dayNumber()): Skill[] {
+  const late = (s: Skill) => today - (recordOf(records, s.id).seen ?? 0) - (recordOf(records, s.id).gap ?? 1);
+  return [...skillsFor(stage), ...(stage > 1 ? skillsFor((stage - 1) as Stage) : [])].filter((s) => isDue(recordOf(records, s.id), today)).sort((a, b) => late(b) - late(a));
+}
+
+/** Skills for the big Play button: one old friend, then a bit of each subject, new and shaky ones first. */
+export function mixFor(stage: Stage, records: Records, rng: Rng, length = roundLength(stage), today = dayNumber()): Skill[] {
   const order = rng.shuffle(SUBJECTS.map((s) => s.id));
   const left = new Map<Subject, Skill[]>(order.map((s) => [s, skillsFor(stage, s)]));
   const mix: Skill[] = [];
+  const add = (chosen: Skill) => {
+    mix.push(chosen);
+    for (const [subject, pool] of left) left.set(subject, pool.filter((s) => s !== chosen && !(LONG.test(chosen.id) && LONG.test(s.id))));
+  };
+  // Starting with something known feels good, and keeps it known.
+  const old = dueFor(stage, records, today).slice(0, 4);
+  if (old.length) add(rng.pick(old));
   for (let i = 0; mix.length < length; i++) {
-    const subject = order[i % order.length];
-    const pool = left.get(subject)!;
+    const pool = left.get(order[i % order.length])!;
     // New skills open up in order, so a first day starts with the gentlest ones.
     const fresh = pool.filter((s) => !records[s.id]).slice(0, 2);
     const open = pool.filter((s) => records[s.id] || fresh.includes(s));
     const weights = open.map((s) => 110 - recordOf(records, s.id).mastery);
     let at = rng.next() * weights.reduce((a, b) => a + b, 0);
-    const chosen = open.find((_, j) => (at -= weights[j]) < 0) ?? open[0];
-    mix.push(chosen);
-    left.set(subject, pool.filter((s) => s !== chosen));
+    add(open.find((_, j) => (at -= weights[j]) < 0) ?? open[0]);
   }
   return mix;
 }

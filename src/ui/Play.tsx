@@ -53,7 +53,7 @@ export function Play({ stage, steps, records, onAnswer, onFinish, onQuit }: Prop
 
   useEffect(() => {
     // Let the new question land before Pip talks about it.
-    const timer = setTimeout(() => void speak(q.type === 'choose' && q.peek ? 'Look! Can you remember these?' : q.say), at === 0 ? 350 : 250);
+    const timer = setTimeout(() => void speak(q.type === 'choose' && q.peek ? (q.peekSay ?? 'Look! Can you remember these?') : q.say), at === 0 ? 350 : 250);
     return () => clearTimeout(timer);
   }, [q]);
 
@@ -122,7 +122,7 @@ export function Play({ stage, steps, records, onAnswer, onFinish, onQuit }: Prop
         <Hill />
       </div>
       <div class="stage" key={at}>
-        <Game q={q} onDone={(first) => void done(first)} onMiss={() => brief('think', 1400)} onMunch={() => brief('munch', 700)} />
+        <Game q={q} stage={stage} onDone={(first) => void done(first)} onMiss={() => brief('think', 1400)} onMunch={() => brief('munch', 700)} />
       </div>
 
       {leaving && (

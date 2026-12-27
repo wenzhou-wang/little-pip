@@ -1,5 +1,6 @@
 import * as L from './letters.ts';
 import * as N from './numbers.ts';
+import * as R from './reason.ts';
 import * as T from './thinking.ts';
 import { pic, text, type Maker } from './make.ts';
 import type { Look, Stage, Subject } from './types.ts';
@@ -24,9 +25,9 @@ export const SUBJECTS: { id: Subject; name: string }[] = [
 
 export const STAGES: { id: Stage; name: string; ages: string; school: string; learns: string }[] = [
   { id: 1, name: 'Egg', ages: '2–3', school: 'Toddler', learns: 'First words, colors, counting to 3' },
-  { id: 2, name: 'Hatchling', ages: '3–4', school: '3-K', learns: 'Letters, counting to 5, patterns' },
+  { id: 2, name: 'Hatchling', ages: '3–4', school: '3-K', learns: 'Letters, counting to 5, patterns and mirrors' },
   { id: 3, name: 'Chick', ages: '4–5', school: 'Pre-K', learns: 'Letter sounds, counting to 10, sorting' },
-  { id: 4, name: 'Flyer', ages: '5–6', school: 'Kindergarten', learns: 'Reading, adding, logic puzzles' },
+  { id: 4, name: 'Flyer', ages: '5–6', school: 'Kindergarten', learns: 'Reading, adding, logic and scale puzzles' },
 ];
 
 type Row = [id: string, name: string, goal: string, icon: Look, make: Maker];
@@ -72,15 +73,19 @@ const PLAN: Record<Stage, Record<Subject, Row[]>> = {
     numbers: [
       ['count', 'Count to 5', 'Counts one by one', { k: 'group', id: 'ladybug', n: 5 }, N.countTap([4, 5, 6])],
       ['feed', 'Feed Pip', 'Gives up to 5 things', pic('cookie'), N.feedPip([3, 4, 5])],
+      ['path', 'Hop along', 'Counts on along a number path', { k: 'dice', n: 2 }, R.hopAlong([5, 7, 10], [2, 2, 2])],
       ['many', 'How many?', 'Counts and finds the number', { k: 'group', id: 'fish', n: 4 }, N.howMany([3, 4, 5])],
+      ['quick', 'Quick look', 'Knows how many without counting', { k: 'group', id: 'bee', n: 3 }, R.quickLook([3, 3, 4])],
       ['find', 'Find the number', 'Knows the numbers 1 to 5', text(3), N.findNumber([3, 5, 6])],
       ['trace', 'Write numbers', 'Writes the numbers 1 to 5', pic('pencil'), L.traceNumber(5)],
       ['compare', 'More or fewer', 'Compares groups up to 5', { k: 'group', id: 'star', n: 3 }, N.compare([4, 5, 6], ['more', 'fewer'])],
+      ['weigh', 'Heavy and light', 'Reads a scale', { k: 'scale', left: { id: 'elephant', n: 1 }, right: { id: 'bee', n: 1 }, tilt: -1 }, R.weigh],
       ['shapes', 'More shapes', 'Knows ovals, rectangles and diamonds too', { k: 'shape', shape: 'diamond', color: 'green' }, N.findShape([5, 7, 8])],
       ['length', 'Long and short', 'Compares lengths', { k: 'pencil', length: 1, color: 'orange' }, N.longShort],
     ],
     thinking: [
       ['pattern', 'Patterns', 'Continues a two-part pattern', { k: 'shape', shape: 'heart', color: 'red' }, T.pattern([['AB'], ['AB'], ['AB', 'AAB']])],
+      ['mirror', 'Mirror', 'Sees when two sides match', pic('butterfly'), R.mirror('small', [2, 4, 6])],
       ['sort', 'Sorting', 'Sorts things into groups', pic('basket'), T.sortKinds(false)],
       ['odd', "Doesn't belong", 'Finds the one from another group', pic('shoe'), T.oddOne('kinds')],
       ['together', 'Go together', 'Connects things that belong together', pic('honey'), T.goTogether([2, 3, 4])],
@@ -104,6 +109,8 @@ const PLAN: Record<Stage, Record<Subject, Row[]>> = {
     ],
     numbers: [
       ['many', 'How many?', 'Counts up to 10', { k: 'group', id: 'bee', n: 6 }, N.howMany([5, 8, 10])],
+      ['path', 'Hop along', 'Counts on, and sees where a number lands', { k: 'dice', n: 3 }, (rng, level) => (level === 3 ? R.leapTo([2, 2, 3], false) : R.hopAlong([10, 10, 10], [2, 3, 3]))(rng, level)],
+      ['quick', 'Quick look', 'Knows how many without counting, up to 6', { k: 'group', id: 'butterfly', n: 4 }, R.quickLook([4, 5, 6])],
       ['find', 'Find the number', 'Knows the numbers 1 to 10', text(8), N.findNumber([6, 10, 12])],
       ['trace', 'Write numbers', 'Writes the numbers 0 to 9', pic('pencil'), L.traceNumber(9)],
       ['line', 'Line them up', 'Puts numbers in order', text('123'), N.lineUp],
@@ -111,9 +118,11 @@ const PLAN: Record<Stage, Record<Subject, Row[]>> = {
       ['compare', 'More or fewer', 'Compares groups up to 10', { k: 'group', id: 'strawberry', n: 5 }, N.compare([6, 8, 10], ['more', 'fewer'])],
       ['frame', 'Ten card', 'Sees numbers as 5 and some more', { k: 'frame', n: 7 }, N.tenFrame([1, 3, 5], [5, 8, 10])],
       ['add', 'Put together', 'Adds with pictures, up to 5', text('2+1'), N.add([3, 4, 5])],
+      ['balance', 'Balance', 'Finds what makes two sides equal', { k: 'scale', left: { id: 'apple', n: 3 }, right: { id: 'apple', n: 3 }, tilt: 0 }, R.makeBalance([4, 5, 6])],
     ],
     thinking: [
       ['pattern', 'Patterns', 'Continues longer patterns', { k: 'shape', shape: 'triangle', color: 'blue' }, T.pattern([['AB', 'AAB'], ['ABC', 'ABB'], ['ABC', 'AABB']])],
+      ['mirror', 'Mirror', 'Finishes the other half of a picture', pic('butterfly'), R.mirror('small', [5, 7, 9])],
       ['sort', 'Sort by idea', 'Sorts by what things do', pic('fish'), T.sortKinds(true)],
       ['odd', "Doesn't belong", 'Finds the one that breaks the rule', pic('owl'), T.oddOne('hard')],
       ['story', 'Tell the story', 'Puts events in order', pic('hatching'), T.story([3, 3, 4])],
@@ -138,6 +147,7 @@ const PLAN: Record<Stage, Record<Subject, Row[]>> = {
     numbers: [
       ['add', 'Adding', 'Adds up to 10', text('4+3'), N.add([5, 8, 10])],
       ['take', 'Taking away', 'Takes away, up to 10', text('5−2'), N.takeAway],
+      ['path', 'Big hops', 'Adds and takes away on a number path', { k: 'dice', n: 4 }, R.leapTo([3, 4, 5], true)],
       ['ten', 'Make 10', 'Knows the pairs that make 10', { k: 'frame', n: 9 }, N.makeTen],
       ['teens', 'Ten and more', 'Sees 11 to 20 as ten and some more', { k: 'frame', n: 13 }, N.tenFrame([6, 11, 11], [12, 15, 20])],
       ['missing', "What's missing?", 'Fills gaps up to 20', text('9_11'), N.missingNumber([10, 15, 20])],
@@ -148,6 +158,8 @@ const PLAN: Record<Stage, Record<Subject, Row[]>> = {
     ],
     thinking: [
       ['matrix', 'Puzzle squares', 'Follows two rules at once', pic('puzzle'), T.matrix],
+      ['scale', 'Scale puzzles', 'Works out one thing from two others', { k: 'scale', left: { id: 'lion', n: 1 }, right: { id: 'duck', n: 2 }, tilt: 0 }, R.scalePuzzle],
+      ['mirror', 'Mirror', 'Builds the other half of a picture', pic('butterfly'), R.mirror('large', [7, 10, 13])],
       ['pattern', 'Tricky patterns', 'Continues patterns with four parts', { k: 'shape', shape: 'square', color: 'green' }, T.pattern([['ABC', 'AABB'], ['AABB', 'ABBC'], ['ABCD', 'ABAC']])],
       ['odd', "Doesn't belong", 'Finds the one that breaks the rule', pic('guitar'), T.oddOne('hard')],
       ['sort', 'Sort by idea', 'Sorts by what things do', pic('snowflake'), T.sortKinds(true)],

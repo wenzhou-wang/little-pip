@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { average, levelFor, needsPractice, readyForNext, recordOf, starsFor } from '../core/progress';
+import { IDEAS } from '../core/ask';
+import { average, dayNumber, levelFor, needsPractice, readyForNext, recordOf, starsFor } from '../core/progress';
 import { skillsFor, STAGES, SUBJECTS, type Skill } from '../core/skills';
 import type { Stage } from '../core/types';
 import { BackIcon, Stars } from './Icons';
@@ -76,6 +77,12 @@ export function Grownups({ saved, onChange, onSkill, onBack }: Props) {
             Ready for the next stage: {STAGES[stage].name}, ages {STAGES[stage].ages}
           </button>
         )}
+      </section>
+
+      <section class="panel">
+        <h3>Try this away from the screen</h3>
+        <p class="idea">{IDEAS[stage][dayNumber() % IDEAS[stage].length]}</p>
+        <p class="note">A new idea every day. Ask "How do you know?" and let the answer be wrong sometimes.</p>
       </section>
 
       {practice.length > 0 && (
