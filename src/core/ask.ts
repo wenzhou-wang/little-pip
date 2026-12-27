@@ -27,6 +27,7 @@ export const ASKS: Record<string, string[]> = {
   'letters.read': ['What did you do to read that word?'],
   'letters.sight': ['Can we find that word in a book?'],
   'letters.gap': ['How did you know which letter was missing?'],
+  'letters.tale': ['What would you do next if you were in the story?', 'Can you tell me the story in your own words?', 'Why do you think they felt that way?'],
   'letters.last': ['What other word ends like that?'],
 
   'numbers.feed': ['How did you know when to stop giving?', 'If I eat one, how many are left?'],
@@ -64,6 +65,9 @@ export const ASKS: Record<string, string[]> = {
   'thinking.memory': ['How did you remember where it was?'],
   'thinking.pattern': ['What would come after that? And then?', 'Can you make a pattern with claps?'],
   'thinking.mirror': ['Is your face the same on both sides?', 'What else has two sides that match?'],
+  'thinking.light': ['What helps you wait when it is hard?', 'When do we have to stop and wait?'],
+  'thinking.listen': ['Now you tell me two things to do!'],
+  'thinking.beads': ['How do you know there are no more?'],
   'thinking.together': ['Why do those two go together?'],
   'thinking.where': ['What is under the table right now?'],
   'thinking.missing': ['How did you remember who was there?'],
@@ -98,6 +102,11 @@ export const IDEAS: Record<Stage, string[]> = {
     'Hold a toy in each hand. Which is heavier? Close your eyes and try again.',
     'Put 3 toys under a towel, take one out. How many are still under it?',
     'Make a pattern with spoons and forks, and let your child go on.',
+    'Play red light, green light on the way home. Then let your child be the one who calls.',
+    'Ask for two things in one go: "Put the cup on the table, then bring me a sock."',
+    'Stop in the middle of a bedtime story. What will happen next?',
+    'Invite a friend over and play a game with turns.',
+    'Let your child order their own snack from someone new.',
   ],
   3: [
     'Share 6 crackers between two people. What about three?',
@@ -108,7 +117,7 @@ export const IDEAS: Record<Stage, string[]> = {
     'Draw half a face. Your child draws the other half.',
   ],
   4: [
-    'Make necklaces with 2 red and 3 white beads. How many different ones are there?',
+    'Build towers with 2 red blocks and 2 blue ones. How many different towers are there?',
     'Draw a small grid. How many ways lead from one corner to the other?',
     'Name four things. Your child says which is odd, and why. Then find another answer.',
     'One of you hides some of 10 coins. How many are hidden?',

@@ -11,7 +11,7 @@ const id = (look: Look) => JSON.stringify(look);
 function looksIn(q: Question): Look[] {
   switch (q.type) {
     case 'choose':
-      return [...q.options.map((o) => o.look), ...(q.scene ?? []).flat(), ...(q.peek ?? []), ...(q.after ?? []).flat()].flatMap((l) => (l.k === 'scale' ? [l, { k: 'pic', id: l.left.id } as Look, { k: 'pic', id: l.right.id } as Look] : [l]));
+      return [...q.options.map((o) => o.look), ...(q.scene ?? []).flat(), ...(q.peek ?? []), ...(q.after ?? []).flat(), ...(q.pages ?? []).flatMap((p) => p.looks)].flatMap((l) => (l.k === 'scale' ? [l, { k: 'pic', id: l.left.id } as Look, { k: 'pic', id: l.right.id } as Look] : [l]));
     case 'hunt':
       return [q.target, ...q.cells.map((c) => c.look)];
     case 'fill':
@@ -24,6 +24,11 @@ function looksIn(q: Question): Look[] {
       return [{ k: 'pic', id: q.id }];
     case 'path':
       return q.prize ? [{ k: 'pic', id: q.prize }] : [];
+    case 'light':
+      return [{ k: 'pic', id: q.prize }];
+    case 'listen':
+      return q.cells.map((c) => c.look);
+    case 'beads':
     case 'mirror':
     case 'trace':
       return [];
@@ -70,6 +75,29 @@ function check(q: Question) {
       expect(end).toBeGreaterThanOrEqual(1);
       expect(end).toBeLessThanOrEqual(q.size);
     } else expect(end).toBe(q.size);
+  }
+  if (q.type === 'listen') {
+    expect(new Set(q.order).size).toBe(q.order.length);
+    expect(new Set(q.cells.map((c) => id(c.look))).size).toBe(q.cells.length);
+    // Each thing to tap is named, and nothing else is.
+    for (const [i, c] of q.cells.entries()) expect(new RegExp(`the ${c.say}[,.]`).test(q.say), q.say).toBe(q.order.includes(i));
+    const said = q.order.map((i) => q.say.search(new RegExp(`the ${q.cells[i].say}[,.]`)));
+    if (q.say.startsWith('Before')) said.reverse();
+    expect([...said].sort((a, b) => a - b)).toEqual(said);
+  }
+  if (q.type === 'light') {
+    expect(q.stop).toHaveLength(q.go.length - 1);
+    expect(Math.min(...q.stop)).toBeGreaterThan(1200);
+  }
+  if (q.type === 'beads') {
+    let count = 0;
+    for (let bits = 0; bits < 2 ** q.size; bits++) if (bits.toString(2).replaceAll('0', '').length === q.some) count++;
+    expect(q.total).toBe(count);
+    expect(q.color).not.toBe(q.other);
+  }
+  if (q.type === 'choose' && q.pages) {
+    expect(q.pages[q.clue!]).toBeDefined();
+    for (const p of q.pages) expect(p.say).not.toMatch(/undefined|\ba (?!one)[aeio]\w+/);
   }
   if (q.type === 'mirror') {
     expect(new Set(q.half.map((row) => row.length)).size).toBe(1);

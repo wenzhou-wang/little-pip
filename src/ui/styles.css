@@ -337,6 +337,42 @@ h3 { font-size: 20px; font-weight: 600; }
 .scale .more rect { fill: var(--white); stroke: var(--c); stroke-width: 2.6; stroke-dasharray: 5 4; }
 .scale .more text { font-family: var(--font); font-weight: 600; fill: var(--c); text-anchor: middle; dominant-baseline: central; }
 
+/* A story */
+.tale { justify-content: center; }
+.tale-pictures { flex: 0 1 46%; }
+.tale-picture { width: var(--t); height: var(--t); container-type: size; animation: rise 0.5s calc(var(--i) * 260ms) cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+.tale-text { font-size: clamp(24px, 6.6vw, 36px); font-weight: 500; line-height: 1.25; text-align: center; text-wrap: balance; }
+.tale-dots { display: flex; justify-content: center; gap: 8px; }
+.tale-dots i { width: 11px; height: 11px; border-radius: 50%; background: var(--mid); }
+.tale-dots .on { background: var(--c); }
+
+/* Stop and go */
+.light-game { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.25fr); justify-items: center; gap: 14px; width: 100%; height: 100%; padding-bottom: 7px; }
+.road { position: relative; width: 100%; max-width: 620px; align-self: end; height: min(100%, 130px); container-type: size; border-bottom: 10px dotted var(--mid); }
+.road-end { position: absolute; right: 0; bottom: 0; width: min(24cqw, 74cqh); aspect-ratio: 1; }
+.road-pip { position: absolute; bottom: -2px; left: calc((100% - min(22cqw, 92cqh) * 1.7) * var(--way)); width: min(22cqw, 92cqh); transition: left 0.28s; }
+.road-pip > span { display: block; }
+.road-pip .pip { display: block; width: 100%; height: auto; }
+.road-pip .hopping { animation: hop-over 0.3s ease-out; }
+.light-box { height: 100%; min-height: 0; aspect-ratio: 70 / 120; }
+.shine { filter: drop-shadow(0 0 7px rgb(255 255 255 / 0.75)); animation: pop 0.25s; transform-box: fill-box; transform-origin: center; }
+.walk { height: 100%; aspect-ratio: 1.5; max-width: 100%; border-radius: var(--radius); background: var(--soft); box-shadow: 0 7px 0 var(--mid); display: grid; place-items: center; container-type: size; transition: transform 0.08s, box-shadow 0.08s; }
+.walk .sized { width: 92cqmin; height: 92cqmin; }
+.walk:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--mid); }
+
+/* Caterpillars */
+.beads-game { display: flex; flex-direction: column; gap: 18px; width: 100%; height: 100%; justify-content: center; align-items: center; }
+.string { position: relative; flex: 0 1 130px; width: 100%; max-width: 620px; }
+.bug-head { width: var(--t); height: var(--t); }
+.bead { width: var(--t); height: var(--t); border-radius: 50%; box-shadow: 0 5px 0 rgb(16 16 20 / 0.16), inset 0 5px 0 rgb(255 255 255 / 0.35); transition: transform 0.1s; }
+.bead:active { transform: scale(0.93); }
+.shelf { flex: 0 1 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 560px; min-height: 0; }
+.shelf > span { display: grid; place-items: center; height: 74px; min-height: 0; padding: 8px 12px; border-radius: 20px; border: 3px dashed var(--mid); }
+.many .shelf > span { height: min(58px, 8.2vh); padding: 4px 10px; }
+.shelf b { font-size: 24px; font-weight: 600; color: var(--mid); }
+.shelf .have { border: 0; background: var(--soft); animation: pop 0.3s; }
+.shelf .twin { background: var(--mid); animation: wobble 0.3s 3; }
+
 /* A mirror */
 .mirror-game { display: grid; place-items: center; width: 100%; height: 100%; }
 .mosaic { position: relative; display: flex; flex-direction: column; }
@@ -364,6 +400,8 @@ h3 { font-size: 20px; font-weight: 600; }
 .skill-icon .frame { width: 104px; }
 .skill-icon .frames { gap: 2px; }
 .skill-icon .dice { width: 74px; height: 80px; }
+.skill-icon .light { width: auto; height: 86px; }
+.skill-icon .beads-row { width: 116px; height: 44px; }
 .skill-icon .scale { width: 124px; max-width: none; }
 .stars { display: inline-flex; gap: 1px; }
 .stars .star { fill: var(--white); stroke: var(--mid); }
@@ -489,6 +527,10 @@ details .skill-row:first-of-type { margin-top: 12px; }
 [data-look='candy'] .step.done { background: #c9b2ff; }
 [data-look='candy'] .step.here { background: #34064f; color: var(--white); }
 [data-look='candy'] .step.right { background: #36fe85; color: var(--ink); }
+[data-look='candy'] .walk { background: var(--white); box-shadow: 0 6px 0 #34064f; border: 3px solid #34064f; }
+[data-look='candy'] .shelf .have { background: rgb(255 255 255 / 0.7); }
+[data-look='candy'] .shelf > span { border-color: rgb(52 6 79 / 0.35); }
+[data-look='candy'] .shelf b { color: rgb(52 6 79 / 0.45); }
 [data-look='candy'] .chip.open { background: rgb(255 255 255 / 0.5); }
 [data-look='candy'] :is(.title, .finish, .overlay, .stages) h2 { color: var(--ink); }
 [data-look='candy'] :is(.play, .subject, .finish) { color: var(--ink); --on: var(--ink); }
@@ -541,10 +583,20 @@ details .skill-row:first-of-type { margin-top: 12px; }
   .play .ask .bubble { font-size: clamp(19px, 2.6vw, 30px); text-align: center; }
   .play .ask .bubble::before { left: calc(50% - 10px); top: auto; bottom: -7px; }
   .scene:has(.scene-row + .scene-row .of-scale) { flex-direction: row; flex-grow: 1.05; }
+  .light-game { grid-template: minmax(0, 1fr) minmax(0, 1.5fr) / minmax(0, 1fr) minmax(0, 1.6fr); max-height: 520px; max-width: 720px; place-self: center; }
+  .road { grid-column: 1 / -1; }
+  .light-box { justify-self: end; }
+  .walk { justify-self: start; }
+  .tale-pictures { flex-basis: 56%; }
+  .shelf { grid-template-columns: repeat(3, 1fr); max-width: 760px; }
+  .many .shelf { grid-template-columns: repeat(4, 1fr); }
+  .four .shelf { grid-template-columns: 1fr 1fr; max-width: 560px; }
   .play .stage { flex: 1; width: auto; height: 100%; padding: 18px max(20px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) 20px; }
   [data-look='candy'] .play .stage { border-radius: 34px 0 0 34px; }
 }
 @media (orientation: landscape) and (max-height: 560px) {
+  .beads-game { gap: 12px; }
+  .shelf > span, .many .shelf > span { height: 52px; padding: 4px 8px; }
   .home { flex-direction: row; }
   .home .field { flex: 1 1 46%; height: 100%; min-height: 0; padding-right: 16px; }
   .home .page { flex: 1 1 54%; height: 100%; justify-content: center; padding: 16px; }
@@ -560,6 +612,10 @@ details .skill-row:first-of-type { margin-top: 12px; }
 }
 /* Small phones */
 @media (max-height: 640px) and (orientation: portrait) {
+  .beads-game { gap: 12px; }
+  .many .shelf { gap: 6px; }
+  .many .shelf > span { height: 36px; padding: 2px 8px; border-radius: 14px; }
+  .many .shelf b { font-size: 18px; }
   .ask .pip { width: 72px; height: 77px; }
   .bubble { font-size: 20px; padding: 10px 16px; }
   .home .field { min-height: 260px; }

@@ -1,6 +1,8 @@
 import * as L from './letters.ts';
 import * as N from './numbers.ts';
+import * as G from './play.ts';
 import * as R from './reason.ts';
+import { tellTale } from './tales.ts';
 import * as T from './thinking.ts';
 import { pic, text, type Maker } from './make.ts';
 import type { Look, Stage, Subject } from './types.ts';
@@ -25,7 +27,7 @@ export const SUBJECTS: { id: Subject; name: string }[] = [
 
 export const STAGES: { id: Stage; name: string; ages: string; school: string; learns: string }[] = [
   { id: 1, name: 'Egg', ages: '2–3', school: 'Toddler', learns: 'First words, colors, counting to 3' },
-  { id: 2, name: 'Hatchling', ages: '3–4', school: '3-K', learns: 'Letters, counting to 5, patterns and mirrors' },
+  { id: 2, name: 'Hatchling', ages: '3–4', school: '3-K', learns: 'Letters, counting to 5, patterns, stories' },
   { id: 3, name: 'Chick', ages: '4–5', school: 'Pre-K', learns: 'Letter sounds, counting to 10, sorting' },
   { id: 4, name: 'Flyer', ages: '5–6', school: 'Kindergarten', learns: 'Reading, adding, logic and scale puzzles' },
 ];
@@ -63,6 +65,7 @@ const PLAN: Record<Stage, Record<Subject, Row[]>> = {
   2: {
     letters: [
       ['words', 'More words', 'Knows many words by name', pic('giraffe'), L.nameIt(2, [])],
+      ['tale', 'Story time', 'Listens to a short story and remembers it', pic('book'), tellTale([2, 3, 3], [0, 0.2, 0.6])],
       ['find', 'Find the letter', 'Knows big letters by name', text('B'), L.findLetter()],
       ['for', 'B is for bear', 'Connects letters and words', pic('bear'), L.letterFor(2, true)],
       ['hunt', 'Letter hunt', 'Spots one letter among many', text('S'), L.letterHunt()],
@@ -86,6 +89,8 @@ const PLAN: Record<Stage, Record<Subject, Row[]>> = {
     thinking: [
       ['pattern', 'Patterns', 'Continues a two-part pattern', { k: 'shape', shape: 'heart', color: 'red' }, T.pattern([['AB'], ['AB'], ['AB', 'AAB']])],
       ['mirror', 'Mirror', 'Sees when two sides match', pic('butterfly'), R.mirror('small', [2, 4, 6])],
+      ['light', 'Stop and go', 'Waits, even when it is hard', { k: 'light', on: 'go' }, G.stopAndGo([0, 0, 0])],
+      ['listen', 'Listen and do', 'Does two things in order', pic('ear'), G.listenTo({ steps: 2, tiles: 3, of: 'pictures' }, { steps: 2, tiles: 4, of: 'pictures' }, { steps: 2, tiles: 4, of: 'shapes' })],
       ['sort', 'Sorting', 'Sorts things into groups', pic('basket'), T.sortKinds(false)],
       ['odd', "Doesn't belong", 'Finds the one from another group', pic('shoe'), T.oddOne('kinds')],
       ['together', 'Go together', 'Connects things that belong together', pic('honey'), T.goTogether([2, 3, 4])],
@@ -99,6 +104,7 @@ const PLAN: Record<Stage, Record<Subject, Row[]>> = {
     letters: [
       ['case', 'Big and little', 'Matches big and little letters', text('Aa'), L.bigLittle],
       ['sounds', 'First sounds', 'Hears words that start the same', pic('monkey'), L.firstSounds(3)],
+      ['tale', 'Story time', 'Remembers a story, and how friends in it feel', pic('book'), tellTale([3, 3, 3], [0.2, 0.5, 0.8])],
       ['for', 'Starts with', 'Finds the first letter of a word', pic('dog'), L.letterFor(3, false)],
       ['hunt', 'Letter hunt', 'Spots big and little letters', text('Gg'), L.letterHunt(true)],
       ['trace', 'Write letters', 'Writes every big letter', pic('crayon'), L.traceUpper(true)],
@@ -123,6 +129,9 @@ const PLAN: Record<Stage, Record<Subject, Row[]>> = {
     thinking: [
       ['pattern', 'Patterns', 'Continues longer patterns', { k: 'shape', shape: 'triangle', color: 'blue' }, T.pattern([['AB', 'AAB'], ['ABC', 'ABB'], ['ABC', 'AABB']])],
       ['mirror', 'Mirror', 'Finishes the other half of a picture', pic('butterfly'), R.mirror('small', [5, 7, 9])],
+      ['light', 'Stop and go', 'Waits, and follows a rule that changes', { k: 'light', on: 'stop' }, G.stopAndGo([0, 0.3, 0.6])],
+      ['listen', 'Listen and do', 'Does up to 3 things in order', pic('ear'), G.listenTo({ steps: 2, tiles: 4, of: 'shapes' }, { steps: 3, tiles: 4, of: 'pictures' }, { steps: 3, tiles: 6, of: 'shapes' })],
+      ['beads', 'Caterpillars', 'Finds every different way', { k: 'beads', row: ['red', 'yellow', 'yellow'] }, G.caterpillars([3, 1], [3, 2], [4, 1])],
       ['sort', 'Sort by idea', 'Sorts by what things do', pic('fish'), T.sortKinds(true)],
       ['odd', "Doesn't belong", 'Finds the one that breaks the rule', pic('owl'), T.oddOne('hard')],
       ['story', 'Tell the story', 'Puts events in order', pic('hatching'), T.story([3, 3, 4])],
@@ -137,6 +146,7 @@ const PLAN: Record<Stage, Record<Subject, Row[]>> = {
       ['build', 'Build a word', 'Spells short words by sound', text('cat'), L.buildWord],
       ['read', 'Read it', 'Reads short words alone', pic('open-book'), L.readWord],
       ['sight', 'Quick words', 'Knows common words at a glance', text('the'), L.sightWord],
+      ['tale', 'Story time', 'Works out what a story does not say', pic('book'), tellTale([3, 3, 3], [0.4, 0.7, 1])],
       ['gap', 'Missing letter', 'Hears every sound in a word', text('c_t'), L.missingLetter('any')],
       ['last', 'Last letter', 'Hears how a word ends', pic('bus'), L.missingLetter('last')],
       ['trace', 'Write little letters', 'Writes little letters', text('a'), L.traceLower],
@@ -160,6 +170,9 @@ const PLAN: Record<Stage, Record<Subject, Row[]>> = {
       ['matrix', 'Puzzle squares', 'Follows two rules at once', pic('puzzle'), T.matrix],
       ['scale', 'Scale puzzles', 'Works out one thing from two others', { k: 'scale', left: { id: 'lion', n: 1 }, right: { id: 'duck', n: 2 }, tilt: 0 }, R.scalePuzzle],
       ['mirror', 'Mirror', 'Builds the other half of a picture', pic('butterfly'), R.mirror('large', [7, 10, 13])],
+      ['light', 'Stop and go', 'Follows a rule and its opposite', { k: 'light', on: 'stop' }, G.stopAndGo([0.3, 0.6, 0.8])],
+      ['listen', 'Listen and do', 'Keeps 3 things in mind, and knows "before"', pic('ear'), G.listenTo({ steps: 3, tiles: 6, of: 'pictures' }, { steps: 3, tiles: 6, of: 'shapes' }, { steps: 2, tiles: 6, of: 'shapes', before: true })],
+      ['beads', 'Caterpillars', 'Finds every different way, up to 10', { k: 'beads', row: ['blue', 'pink', 'blue', 'pink'] }, G.caterpillars([4, 1], [4, 2], [5, 2])],
       ['pattern', 'Tricky patterns', 'Continues patterns with four parts', { k: 'shape', shape: 'square', color: 'green' }, T.pattern([['ABC', 'AABB'], ['AABB', 'ABBC'], ['ABCD', 'ABAC']])],
       ['odd', "Doesn't belong", 'Finds the one that breaks the rule', pic('guitar'), T.oddOne('hard')],
       ['sort', 'Sort by idea', 'Sorts by what things do', pic('snowflake'), T.sortKinds(true)],

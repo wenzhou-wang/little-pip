@@ -167,6 +167,36 @@ export const Dice = ({ n, used = 0 }: { n: number; used?: number }) => (
   </svg>
 );
 
+/** One lamp shines. Red is on top, as on the street, so color is not the only clue. */
+export const Light = ({ on }: { on: 'red' | 'green' | null }) => (
+  <svg viewBox="0 0 70 120" class="fill light" role="img" aria-label={on ? `${on} light` : 'light'}>
+    <rect x="5" y="4" width="60" height="112" rx="26" fill="#2b2d38" />
+    <circle class={on === 'red' ? 'shine' : ''} cx="35" cy="34" r="21" fill={on === 'red' ? '#ff4336' : '#5b3b41'} />
+    <circle class={on === 'green' ? 'shine' : ''} cx="35" cy="86" r="21" fill={on === 'green' ? '#35d97e' : '#35503f'} />
+  </svg>
+);
+
+/** The face of a caterpillar. It shows which end is the front. */
+export const BugHead = () => (
+  <svg viewBox="0 0 48 48" class="fill" aria-hidden="true">
+    <path d="M17 11 L12 3 M31 11 L36 3" stroke="#7a4b2a" stroke-width="3" stroke-linecap="round" />
+    <circle cx="12" cy="3.5" r="3" fill="#7a4b2a" /><circle cx="36" cy="3.5" r="3" fill="#7a4b2a" />
+    <circle cx="24" cy="27" r="19" fill="#ffb26b" stroke="#e98a3a" stroke-width="2.5" />
+    <circle cx="17.5" cy="25" r="3" fill="#2b2d38" /><circle cx="30.5" cy="25" r="3" fill="#2b2d38" />
+    <path d="M18 33 Q24 39 30 33" fill="none" stroke="#2b2d38" stroke-width="2.6" stroke-linecap="round" />
+  </svg>
+);
+
+/** A caterpillar with a color for each part of its body. */
+export const Beads = ({ row }: { row: ColorName[] }) => (
+  <svg viewBox={`0 0 ${row.length * 36 + 48} 48`} class="fill beads-row" role="img" aria-label={row.join(', ')}>
+    <svg x="0" y="0" width="46" height="46"><BugHead /></svg>
+    {row.map((color, i) => (
+      <circle key={i} cx={64 + i * 36} cy="26" r="16.5" fill={`url(#paint-${color})`} stroke={PAINT[color][1]} stroke-width="3" />
+    ))}
+  </svg>
+);
+
 /** A seesaw: whatever is heavier goes down. */
 function Scale({ left, right, tilt }: { left: Load; right: Load; tilt: number }) {
   const side = ({ id, n, more }: Load, middle: number) => {
@@ -301,6 +331,10 @@ export function View({ look, lit = 0, from = 0 }: { look: Look; lit?: number; fr
       return <Place id={look.id} base={look.base} where={look.where} />;
     case 'dice':
       return <Dice n={look.n} />;
+    case 'light':
+      return <Light on={look.on === 'go' ? 'green' : 'red'} />;
+    case 'beads':
+      return <Beads row={look.row} />;
     case 'scale':
       return <Scale left={look.left} right={look.right} tilt={look.tilt} />;
     case 'sign':

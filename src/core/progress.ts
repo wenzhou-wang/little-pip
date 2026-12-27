@@ -51,9 +51,9 @@ export const starsFor = ({ mastery, rounds }: SkillRecord): 0 | 1 | 2 | 3 => (ro
 export const roundLength = (stage: Stage): number => [4, 5, 6, 6][stage - 1];
 
 /** Games where one question takes a while. */
-const SLOW: Record<string, number> = { path: 2, memory: 2, mirror: 3, sort: 3, story: 4, hunt: 4 };
+const SLOW: Record<string, number> = { path: 2, memory: 2, light: 2, beads: 2, mirror: 3, tale: 3, sort: 3, story: 4, hunt: 4 };
 /** A mix has room for one of these. */
-const LONG = /\.(path|memory|mirror)$/;
+const LONG = /\.(path|memory|mirror|light|beads)$/;
 
 /** A round of one skill. */
 export const roundOf = (skill: Skill): Skill[] => Array.from({ length: SLOW[skill.id.split('.')[2]] ?? roundLength(skill.stage) }, () => skill);

@@ -12,11 +12,13 @@ Picture-first learning games for ages 2 to 6 (TypeScript, Preact, Vite). A chick
 - `src/core/skills.ts` - every skill, by stage and subject. Start here to add or change one
 - `src/core/letters.ts`, `numbers.ts`, `thinking.ts` - the question makers behind the skills
 - `src/core/reason.ts` - number path, scales, quick look and mirror
+- `src/core/tales.ts` - short stories, and a question about each
+- `src/core/play.ts` - listen and do, stop and go, caterpillars
 - `src/core/ask.ts` - questions for a grown-up to ask after a round, and ideas away from the screen
 - `src/core/words.ts` - words, pictures, rhymes, riddles, opposites
 - `src/core/strokes.ts` - finger paths for tracing
 - `src/core/progress.ts` - mastery, stars, difficulty, and what the big Play button picks
-- `src/ui/games.tsx` - the nine kinds of game: choose, count, hunt, fill, sort, memory, trace, path, mirror
+- `src/ui/games.tsx` - the twelve kinds of game: choose, count, hunt, fill, sort, memory, trace, path, mirror, listen, light, beads
 - `src/theme.css` - colors and font, for both looks (crisp and candy)
 
 ## Stages

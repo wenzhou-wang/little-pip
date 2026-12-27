@@ -85,6 +85,7 @@ export function App() {
           <Play
             key={round.id}
             stage={saved.stage}
+            voice={saved.voice}
             steps={round.steps}
             records={saved.skills}
             onAnswer={(skill, firstTry) => setSaved((s) => withAnswer(s, skill.id, firstTry))}

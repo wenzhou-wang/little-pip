@@ -29,6 +29,8 @@ export type Look =
   | { k: 'pencil'; length: number; color: ColorName }
   | { k: 'place'; id: string; base: 'box' | 'table'; where: Where }
   | { k: 'dice'; n: number }
+  | { k: 'light'; on: 'go' | 'stop' }
+  | { k: 'beads'; row: ColorName[] }
   /** tilt: the side that is down, -1 for the left one. */
   | { k: 'scale'; left: Load; right: Load; tilt: -1 | 0 | 1 }
   | { k: 'sign'; sign: string }
@@ -67,6 +69,9 @@ export interface ChooseQuestion extends Base {
   /** A quick look: this long, and once more after a miss. */
   peekMs?: number;
   peekSay?: string;
+  /** A story to hear first, and the page to hear again after a miss. */
+  pages?: { say: string; looks: Look[] }[];
+  clue?: number;
 }
 
 /** Tap things one by one while Pip counts. */
@@ -135,4 +140,34 @@ export interface MirrorQuestion extends Base {
   missing: string[];
 }
 
-export type Question = ChooseQuestion | CountQuestion | HuntQuestion | TraceQuestion | MemoryQuestion | FillQuestion | SortQuestion | PathQuestion | MirrorQuestion;
+/** Tap these cells in this order. */
+export interface ListenQuestion extends Base {
+  type: 'listen';
+  cells: { look: Look; say: string }[];
+  order: number[];
+}
+
+/** Red light, green light. */
+export interface LightQuestion extends Base {
+  type: 'light';
+  /** Steps in each green light, and how long each red one in between lasts. */
+  go: number[];
+  stop: number[];
+  /** Red means go. */
+  opposite: boolean;
+  /** Pip says "Go!" and "Stop!" as well. */
+  aloud: boolean;
+  prize: string;
+}
+
+/** Find every caterpillar with `some` parts of another color. */
+export interface BeadsQuestion extends Base {
+  type: 'beads';
+  size: number;
+  some: number;
+  total: number;
+  color: ColorName;
+  other: ColorName;
+}
+
+export type Question = ChooseQuestion | CountQuestion | HuntQuestion | TraceQuestion | MemoryQuestion | FillQuestion | SortQuestion | PathQuestion | MirrorQuestion | ListenQuestion | LightQuestion | BeadsQuestion;

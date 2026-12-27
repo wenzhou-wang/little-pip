@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { makeRng } from '../core/rng';
-import type { ChooseQuestion, ColorName, CountQuestion, FillQuestion, HuntQuestion, Look, MemoryQuestion, MirrorQuestion, PathQuestion, Question, SortQuestion, Stage, TraceQuestion } from '../core/types';
+import type { BeadsQuestion, ChooseQuestion, ColorName, CountQuestion, FillQuestion, HuntQuestion, LightQuestion, ListenQuestion, Look, MemoryQuestion, MirrorQuestion, PathQuestion, Question, SortQuestion, Stage, TraceQuestion } from '../core/types';
 import { capital, word } from '../core/words';
 import { artUrl } from './art';
 import { flyTo, jelly, shake, sparkle, still } from './fx';
@@ -9,11 +9,15 @@ import { Pip } from './Pip';
 import { sfx } from './sound';
 import { speak, wait } from './speech';
 import { Tap } from './Tap';
-import { Dice, Fit, PAINT, useBox, View } from './View';
+import { Beads, BugHead, Dice, Fit, Light, PAINT, useBox, View } from './View';
 
 export interface GameProps<Q extends Question> {
   q: Q;
   stage: Stage;
+  /** Someone asked to stop: a story waits. */
+  paused: boolean;
+  /** A story starts or ends. */
+  onTell: (on: boolean) => void;
   /** The whole question is right. */
   onDone: (firstTry: boolean) => void;
   /** Pip looks puzzled for a moment. */
@@ -21,6 +25,15 @@ export interface GameProps<Q extends Question> {
   /** Pip eats. */
   onMunch: () => void;
 }
+
+/** Follows a finger outside the element too. It may have been lifted already, and then there is nothing to follow. */
+const hold = (e: PointerEvent) => {
+  try {
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+  } catch {
+    // Too late, and no harm done.
+  }
+};
 
 /** True until the question is gone, for things that wait. */
 function useAlive() {
@@ -62,13 +75,44 @@ function Scene({ rows, lit = 0, wrap }: { rows: Look[][]; lit?: number; wrap?: b
   );
 }
 
-function Choose({ q, onDone, onMiss }: GameProps<ChooseQuestion>) {
+function Choose({ q, paused, onTell, onDone, onMiss }: GameProps<ChooseQuestion>) {
   const [missed, setMissed] = useState<number[]>([]);
   const [solved, setSolved] = useState(false);
   const [lit, setLit] = useState(0);
   const [peeking, setPeeking] = useState(!!q.peek);
+  /** The story page that is open. */
+  const [page, setPage] = useState(q.pages ? 0 : -1);
   const alive = useAlive();
   const counting = useRef(0);
+
+  const stopped = useRef(paused);
+  stopped.current = paused;
+  /** Reads pages out loud, and gives a slow reader or a muted phone time too. Then asks. */
+  const tell = async (from: number, to: number) => {
+    onTell(true);
+    for (let i = from; i <= to; i++) {
+      const { say } = q.pages![i];
+      let whole = false;
+      while (!whole) {
+        while (stopped.current && alive.current) await wait(200);
+        if (!alive.current) return;
+        setPage(i);
+        await Promise.all([speak(say), wait(Math.max(2200, say.length * 65))]);
+        if (!alive.current) return;
+        whole = !stopped.current;
+      }
+      await wait(350);
+    }
+    if (!alive.current) return;
+    setPage(-1);
+    onTell(false);
+    void speak(q.say);
+  };
+  useEffect(() => {
+    if (!q.pages) return;
+    onTell(true);
+    void wait(400).then(() => tell(0, q.pages!.length - 1));
+  }, []);
 
   useEffect(() => {
     if (!q.peek) return;
@@ -103,9 +147,10 @@ function Choose({ q, onDone, onMiss }: GameProps<ChooseQuestion>) {
     shake(el);
     sfx.miss();
     onMiss();
-    const said = await speak([q.options[i].say, q.help ?? q.say].filter(Boolean).join(' '));
+    const said = await speak(q.pages ? "Let's hear that again." : [q.options[i].say, q.help ?? q.say].filter(Boolean).join(' '));
     if (!said || !alive.current || counting.current !== mine) return;
     if (q.countAlong) await countAlong(mine);
+    if (q.pages) await tell(q.clue!, q.clue!);
     if (q.peekMs) {
       setPeeking(true);
       await wait(q.peekMs);
@@ -117,6 +162,16 @@ function Choose({ q, onDone, onMiss }: GameProps<ChooseQuestion>) {
   const show = missed.length >= 2 || missed.length === q.options.length - 1;
   const stacked = wide(q.options[0].look);
 
+  if (page >= 0) {
+    const { say, looks } = q.pages![page];
+    return (
+      <div class="choose tale" key={`page${page}`}>
+        <Fit n={looks.length} max={220} gap={6} class="tale-pictures">{looks.map((look, i) => <span key={i} class="tale-picture" style={{ '--i': i }}><View look={look} /></span>)}</Fit>
+        <p class="tale-text">{say}</p>
+        <div class="tale-dots">{q.pages!.map((_, i) => <i key={i} class={i === page ? 'on' : ''} />)}</div>
+      </div>
+    );
+  }
   if (peeking) return <div class="choose peek" key="peek"><Fit n={q.peek!.length} class="options">{q.peek!.map((look, i) => <span key={i} class="tile flat" style={{ '--i': i }}><View look={look} /></span>)}</Fit></div>;
 
   const tiles = q.options.map(({ look }, i) => (
@@ -347,7 +402,7 @@ function Sort({ q, onDone, onMiss }: GameProps<SortQuestion>) {
             class={`draggable ${drag ? 'dragging' : ''}`}
             style={drag ? { transform: `translate(${drag.x}px, ${drag.y}px) scale(1.06)` } : undefined}
             onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
+              hold(e);
               start.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
             }}
             onPointerMove={(e) => {
@@ -465,7 +520,8 @@ function Trace({ q, onDone }: GameProps<TraceQuestion>) {
   const live = useRef({ stroke: 0, far: 0 });
 
   const follow = (e: PointerEvent) => {
-    const box = svg.current!.getBoundingClientRect();
+    if (!svg.current) return;
+    const box = svg.current.getBoundingClientRect();
     const x = view.x + ((e.clientX - box.left) / box.width) * view.side;
     const y = view.y + ((e.clientY - box.top) / box.height) * view.side;
     const now = live.current;
@@ -496,7 +552,7 @@ function Trace({ q, onDone }: GameProps<TraceQuestion>) {
   // Dots, like the one on an i, are done with one touch.
   const down = (e: PointerEvent) => {
     e.preventDefault();
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    hold(e);
     finger.current = e.pointerId;
     follow(e);
   };
@@ -732,6 +788,216 @@ const Chip = ({ color, fresh }: { color: ColorName | null; fresh?: boolean }) =>
   <span class={`chip ${fresh ? 'fresh' : ''}`} style={color ? { background: `linear-gradient(${PAINT[color][0]}, ${PAINT[color][1]})` } : undefined} />
 );
 
+function Listen({ q, onDone, onMiss }: GameProps<ListenQuestion>) {
+  const [done, setDone] = useState(0);
+  const [stuck, setStuck] = useState(0);
+  const misses = useRef(0);
+  const alive = useAlive();
+  const next = q.order[done];
+
+  const tap = async (i: number, el: HTMLElement) => {
+    if (done === q.order.length || q.order.slice(0, done).includes(i)) return;
+    if (i !== next) {
+      misses.current++;
+      setStuck(stuck + 1);
+      shake(el);
+      sfx.miss();
+      onMiss();
+      // From the top: hearing it whole is the exercise.
+      setDone(0);
+      void speak(`Let's listen again. ${q.say}`);
+      return;
+    }
+    setDone(done + 1);
+    jelly(el);
+    sfx.step(done);
+    if (done + 1 < q.order.length) return;
+    sparkle(el);
+    await wait(300);
+    if (alive.current) onDone(misses.current === 0);
+  };
+
+  return (
+    <div class="choose">
+      <Fit n={q.cells.length} max={190} class="options">
+        {q.cells.map((c, i) => {
+          const at = q.order.indexOf(i);
+          const got = at >= 0 && at < done;
+          return (
+            <Tap key={i} class={`tile ${got ? 'right' : ''} ${stuck >= 2 && i === next && !got ? 'glow' : ''}`} style={{ '--i': i }} label={c.say} onTap={(el) => void tap(i, el)}>
+              <View look={c.look} />
+              {got && <b class="tag">{at + 1}</b>}
+            </Tap>
+          );
+        })}
+      </Fit>
+    </div>
+  );
+}
+
+/** A tap this soon after the light turned red was already on its way. */
+const GRACE = 650;
+
+function StopAndGo({ q, stage, onDone, onMiss, onMunch }: GameProps<LightQuestion>) {
+  const total = q.go.reduce((a, b) => a + b, 0);
+  const [at, setAt] = useState(0);
+  /** Which green light it is, and whether it is on. */
+  const [leg, setLeg] = useState(0);
+  const [going, setGoing] = useState(false);
+  const since = useRef(0);
+  const misses = useRef(0);
+  const told = useRef(false);
+  const busy = useRef(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const alive = useAlive();
+  const goColor = q.opposite ? 'red' : 'green';
+  const stopColor = q.opposite ? 'green' : 'red';
+  const over = at === total;
+
+  const go = () => {
+    if (!alive.current) return;
+    told.current = false;
+    setGoing(true);
+    sfx.good();
+    if (q.aloud) void speak('Go!');
+  };
+  useEffect(() => {
+    // Hear the rule first.
+    void Promise.all([wait(1500 + q.say.length * 55), wait(1500)]).then(go);
+  }, []);
+
+  const tap = async () => {
+    if (over || busy.current) return;
+    if (!going) {
+      // Before the first green light nothing has gone wrong yet.
+      if (at === 0 || performance.now() - since.current < GRACE) return;
+      shake(button.current);
+      if (told.current) return;
+      told.current = true;
+      misses.current++;
+      sfx.miss();
+      onMiss();
+      void speak(`${stopColor} means stop. Wait for ${goColor}!`);
+      return;
+    }
+    const now = at + 1;
+    setAt(now);
+    sfx.step(now - 1);
+    const end = q.go.slice(0, leg + 1).reduce((a, b) => a + b, 0);
+    if (now < end) {
+      busy.current = true;
+      await wait(260);
+      busy.current = false;
+      return;
+    }
+    setGoing(false);
+    if (now === total) {
+      await wait(350);
+      if (!alive.current) return;
+      sfx.munch();
+      onMunch();
+      sparkle(document.querySelector('.road-end'));
+      return onDone(misses.current <= 1);
+    }
+    since.current = performance.now();
+    sfx.flip();
+    if (q.aloud) void speak('Stop!');
+    await wait(q.stop[leg]);
+    setLeg(leg + 1);
+    go();
+  };
+
+  return (
+    <div class="light-game" style={{ '--way': at / total }}>
+      <div class="road">
+        <span class="road-end"><View look={{ k: 'pic', id: q.prize }} /></span>
+        <div class="road-pip"><span key={at} class={at ? 'hopping' : ''}><Pip stage={stage} mood={over ? 'happy' : 'idle'} /></span></div>
+      </div>
+      <div class="light-box"><Light on={over ? null : going ? goColor : at || q.opposite ? stopColor : 'red'} /></div>
+      <Tap innerRef={button} class={`walk ${going ? 'going' : ''}`} label="Walk" onTap={() => void tap()}>
+        <View look={{ k: 'pic', id: 'shoe' }} />
+      </Tap>
+    </div>
+  );
+}
+
+function Caterpillars({ q, onDone, onMiss }: GameProps<BeadsQuestion>) {
+  const fresh = () => Array.from({ length: q.size }, () => false);
+  const [now, setNow] = useState(fresh);
+  const [found, setFound] = useState<string[]>([]);
+  const [twin, setTwin] = useState(-1);
+  /** Repeats in a row. After two, a new one is shown. */
+  const [stuck, setStuck] = useState(0);
+  const misses = useRef(0);
+  const busy = useRef(false);
+  const alive = useAlive();
+  const colors = (beads: boolean[]) => beads.map((on) => (on ? q.color : q.other));
+  const read = (key: string) => [...key].map((c) => c === '1');
+  /** One that is not there yet, and goes on from what is tapped now. */
+  const hint = () => {
+    for (let bits = 0; bits < 2 ** q.size; bits++) {
+      const key = bits.toString(2).padStart(q.size, '0');
+      if (read(key).filter(Boolean).length === q.some && !found.includes(key) && now.every((on, i) => !on || key[i] === '1')) return key;
+    }
+    return '';
+  };
+  const show = stuck >= 2 ? hint() : '';
+
+  const tap = async (i: number) => {
+    if (busy.current || found.length === q.total) return;
+    const next = now.map((on, j) => (j === i ? !on : on));
+    setNow(next);
+    sfx.flip();
+    if (next.filter(Boolean).length < q.some) return;
+    busy.current = true;
+    await wait(420);
+    if (!alive.current) return;
+    const key = next.map(Number).join('');
+    const same = found.indexOf(key);
+    if (same >= 0) {
+      misses.current++;
+      setTwin(same);
+      setStuck(stuck + 1);
+      sfx.miss();
+      onMiss();
+      await Promise.all([speak('We have that one. Try another way!'), wait(1100)]);
+    } else {
+      const all = [...found, key];
+      setFound(all);
+      setStuck(0);
+      sfx.step(all.length - 1);
+      if (all.length === q.total) {
+        await wait(500);
+        if (alive.current) onDone(misses.current <= Math.ceil(q.total / 3));
+        return;
+      }
+      await wait(250);
+    }
+    if (!alive.current) return;
+    setTwin(-1);
+    setNow(fresh());
+    busy.current = false;
+  };
+
+  return (
+    <div class={`beads-game ${q.total > 6 ? 'many' : q.total === 4 ? 'four' : ''}`}>
+      <div class="string">
+        <Fit n={q.size + 1} oneRow gap={4} max={104}>
+          <span class="bug-head"><BugHead /></span>
+          {now.map((on, i) => (
+            <Tap key={i} class={`bead ${show[i] === '1' && !on ? 'glow' : ''}`} style={{ background: `linear-gradient(${PAINT[on ? q.color : q.other][0]}, ${PAINT[on ? q.color : q.other][1]})` }} label={on ? q.color : q.other} onTap={() => void tap(i)} />
+          ))}
+        </Fit>
+      </div>
+      <div class="shelf">
+        {Array.from({ length: q.total }, (_, i) => (
+          <span key={i} class={`${found[i] ? 'have' : ''} ${twin === i ? 'twin' : ''}`}>{found[i] ? <Beads row={colors(read(found[i]))} /> : <b>{i + 1}</b>}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Game(props: GameProps<Question>): ComponentChildren {
   const { q, ...rest } = props;
   switch (q.type) {
@@ -753,6 +1019,12 @@ export function Game(props: GameProps<Question>): ComponentChildren {
       return <Path q={q} {...rest} />;
     case 'mirror':
       return <Mirror q={q} {...rest} />;
+    case 'listen':
+      return <Listen q={q} {...rest} />;
+    case 'light':
+      return <StopAndGo q={q} {...rest} />;
+    case 'beads':
+      return <Caterpillars q={q} {...rest} />;
   }
 }
 
@@ -761,7 +1033,7 @@ export function picturesIn(q: Question): string[] {
   const from = (looks: Look[]) => looks.flatMap((l) => (l.k === 'claps' ? ['hand'] : l.k === 'scale' ? [l.left.id, l.right.id] : 'id' in l ? [l.id] : []));
   switch (q.type) {
     case 'choose':
-      return from([...q.options.map((o) => o.look), ...(q.scene?.flat() ?? []), ...(q.peek ?? [])]);
+      return from([...q.options.map((o) => o.look), ...(q.scene?.flat() ?? []), ...(q.peek ?? []), ...(q.pages ?? []).flatMap((p) => p.looks)]);
     case 'count':
       return [q.id];
     case 'hunt':
@@ -772,6 +1044,11 @@ export function picturesIn(q: Question): string[] {
       return q.cards.map((c) => c.id);
     case 'path':
       return q.prize ? [q.prize] : [];
+    case 'light':
+      return [q.prize, 'shoe'];
+    case 'listen':
+      return from(q.cells.map((c) => c.look));
+    case 'beads':
     case 'mirror':
       return [];
     case 'fill':

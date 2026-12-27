@@ -17,6 +17,8 @@ const NUDGE_MS = 15000;
 
 interface Props {
   stage: Stage;
+  /** Without a voice, what has to be heard is written out. */
+  voice: boolean;
   /** One skill per question. */
   steps: Skill[];
   records: Records;
@@ -25,7 +27,7 @@ interface Props {
   onQuit: () => void;
 }
 
-export function Play({ stage, steps, records, onAnswer, onFinish, onQuit }: Props) {
+export function Play({ stage, voice, steps, records, onAnswer, onFinish, onQuit }: Props) {
   const rng = useMemo(randomRng, []);
   const recent = useRef<string[]>([]);
   const make = (i: number, from: Records): Question => {
@@ -39,6 +41,11 @@ export function Play({ stage, steps, records, onAnswer, onFinish, onQuit }: Prop
   const [solved, setSolved] = useState(false);
   const [mood, setMood] = useState<Mood>('idle');
   const [leaving, setLeaving] = useState(false);
+  /** Pip is telling a story: the question waits until it is over. */
+  const [telling, setTelling] = useState(false);
+  const again = () => {
+    if (!telling) void speak(q.say);
+  };
   const alive = useRef(true);
   const latest = useRef(records);
   latest.current = records;
@@ -53,13 +60,15 @@ export function Play({ stage, steps, records, onAnswer, onFinish, onQuit }: Prop
 
   useEffect(() => {
     // Let the new question land before Pip talks about it.
+    // A story tells itself.
+    if (q.type === 'choose' && q.pages) return;
     const timer = setTimeout(() => void speak(q.type === 'choose' && q.peek ? (q.peekSay ?? 'Look! Can you remember these?') : q.say), at === 0 ? 350 : 250);
     return () => clearTimeout(timer);
   }, [q]);
 
   // Asks again when nothing happens, twice at most.
   useEffect(() => {
-    if (solved || leaving) return;
+    if (solved || leaving || telling) return;
     let left = 2;
     let timer = 0;
     const arm = () => {
@@ -78,7 +87,7 @@ export function Play({ stage, steps, records, onAnswer, onFinish, onQuit }: Prop
       clearTimeout(timer);
       removeEventListener('pointerdown', arm);
     };
-  }, [q, solved, leaving]);
+  }, [q, solved, leaving, telling]);
 
   const brief = (next: Mood, ms: number) => {
     setMood(next);
@@ -113,23 +122,23 @@ export function Play({ stage, steps, records, onAnswer, onFinish, onQuit }: Prop
               </span>
             ))}
           </div>
-          <button class="round" onClick={() => void speak(q.say)} aria-label="Say it again"><SpeakerIcon /></button>
+          <button class="round" onClick={again} aria-label="Say it again"><SpeakerIcon /></button>
         </div>
         <div class="ask">
           <Pip stage={stage} mood={mood} />
-          <button class="bubble" key={at} onClick={() => void speak(q.say)}>{q.text ?? q.say}</button>
+          <button class="bubble" key={at} onClick={again}>{telling ? 'Story time!' : voice || !q.text?.startsWith('Listen') ? (q.text ?? q.say) : q.say}</button>
         </div>
         <Hill />
       </div>
       <div class="stage" key={at}>
-        <Game q={q} stage={stage} onDone={(first) => void done(first)} onMiss={() => brief('think', 1400)} onMunch={() => brief('munch', 700)} />
+        <Game q={q} stage={stage} paused={leaving} onTell={setTelling} onDone={(first) => void done(first)} onMiss={() => brief('think', 1400)} onMunch={() => brief('munch', 700)} />
       </div>
 
       {leaving && (
         <div class="overlay" role="dialog" aria-label="Stop playing?">
           <Pip stage={stage} mood="think" />
           <h2>Keep playing?</h2>
-          <button class="primary" onClick={() => { setLeaving(false); void speak(q.say); }}><PlayIcon /> Keep playing</button>
+          <button class="primary" onClick={() => { setLeaving(false); again(); }}><PlayIcon /> Keep playing</button>
           <button class="secondary" onClick={onQuit}><HomeIcon /> All done</button>
         </div>
       )}

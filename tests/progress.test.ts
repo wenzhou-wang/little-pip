@@ -75,7 +75,7 @@ describe('old friends come back', () => {
   it('has at most one long game in a mix', () => {
     for (const stage of [1, 2, 3, 4] as Stage[]) {
       const records: Records = Object.fromEntries(skillsFor(stage).map((s) => [s.id, { ...known(1), mastery: 30 }]));
-      for (let seed = 0; seed < 200; seed++) expect(mixFor(stage, records, makeRng(seed)).filter((s) => /\.(path|memory|mirror)$/.test(s.id)).length).toBeLessThanOrEqual(1);
+      for (let seed = 0; seed < 200; seed++) expect(mixFor(stage, records, makeRng(seed)).filter((s) => /\.(path|memory|mirror|light|beads)$/.test(s.id)).length).toBeLessThanOrEqual(1);
     }
   });
 
